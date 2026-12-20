@@ -53,7 +53,7 @@
 - Feste IPs / DHCP-Reservierungen: ❓
 - VLANs: ❓
 - Externer Zugriff: Cloudflare Tunnel (Container auf dem Pi), Domain `hakan-bulut.de`, remote verwaltet im Zero-Trust-Dashboard
-  - `pi.hakan-bulut.de` → Vaultwarden (`/admin` inzwischen abgesichert, T-060; Lösung nachtragen)
+  - `pi.hakan-bulut.de` → Vaultwarden (`/admin` nur per `ADMIN_TOKEN` geschützt; von außen abschalten geplant, T-078)
   - `ha.hakan-bulut.de` → Home Assistant 192.168.178.24:8123 (kein Cloudflare Access erkennbar)
 - Altlast: DuckDNS-Cron `wolke0221.duckdns.org` auf dem Pi, schlägt fehl (502)
 - VPN (Tailscale, WireGuard): ❓

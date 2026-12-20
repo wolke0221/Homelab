@@ -21,6 +21,7 @@
 - [ ] **T-067** Umstieg SD → NVMe-SSD (M.2 HAT)
 
 ### Prio 3 · Härten
+- [ ] **T-078** Vaultwarden `/admin` von außen abschalten (nur aus dem LAN oder `ADMIN_TOKEN` entfernen); heute nur per Token geschützt
 - [ ] **T-100** Zentraler Zugang: SSH-Keys PC → Pi und HA (vor T-063, sonst sperrt man sich aus)
 - [ ] **T-063** SSH härten: Passwort-Login aus, X11Forwarding aus, PermitRootLogin no
 - [ ] **T-064** Host-Firewall (nftables/ufw, DOCKER-USER), SSH und 9443 nur aus dem LAN
