@@ -20,7 +20,7 @@
 
 ### Prio 3 · Härten
 - [ ] **T-078** Vaultwarden `/admin` von außen abschalten (nur aus dem LAN oder `ADMIN_TOKEN` entfernen); heute nur per Token geschützt
-- [ ] **T-100** Zentraler Zugang: SSH-Keys PC → Pi und HA (vor T-063, sonst sperrt man sich aus)
+- [ ] **T-100** Zentraler Zugang: SSH-Keys PC → Pi und HA, Schlüssel mit Passphrase (bestehendes `id_rsa` am PC prüfen; Anlass Vision T-113) (vor T-063, sonst sperrt man sich aus)
 - [ ] **T-063** SSH härten: Passwort-Login aus, X11Forwarding aus, PermitRootLogin no
 - [ ] **T-064** Host-Firewall (nftables/ufw, DOCKER-USER), SSH und 9443 nur aus dem LAN
 - [ ] **T-075** Portainer nur aus dem LAN bzw. später durch Monitoring ersetzen
