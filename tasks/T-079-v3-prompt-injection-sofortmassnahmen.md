@@ -1,6 +1,6 @@
 # T-079 Jarvis v3: Sofortmaßnahmen gegen Prompt-Injection
 
-- **status:** 🟡 Vorschlag, braucht Freigabe (Änderung am laufenden v3, CLAUDE.md-Regel 2)
+- **status:** ⏸ entschieden 2026-12-20: keine Sofortmaßnahmen in v3, Risiko bis zur Ablösung getragen. Einzige Bedingung: B3 vor jeder Reparatur des Librarians (Vision T-037).
 - **bezug:** Vision docs/09 (Risiken 2, 3, 5, 7), docs/08 Frage 6; Vision T-037, T-030
 - **geprüft:** Code-Stand im lokalen Klon (`legacy/jarvis-prototype/src`), 2026-12-20
 
