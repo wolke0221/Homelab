@@ -5,7 +5,7 @@
 > Fr = Frage in [bestandsaufnahme-fragen.md](bestandsaufnahme-fragen.md).
 
 ## Offen
-> Reihenfolge = Priorität. Prio 1 und 2 sind Teil von Phase 0 der Vision-Roadmap.
+> Reihenfolge = Priorität. Prio 1 ist Teil von Phase 0 der Vision-Roadmap; Backups folgen mit der Hardware.
 
 ### Prio 1 · Angriffsfläche schließen (sofort)
 - [ ] **T-027** FRITZ!Box: Portfreigaben und IPv6-Freigaben für Pi und HA prüfen (zeigt, was von außen erreichbar ist)
@@ -14,9 +14,7 @@
 - [ ] **T-076** Vaultwarden: 2FA (TOTP) für das eigene Konto prüfen/einrichten
 - [ ] **T-074** `~/Telegram-Infobot/.env` auf chmod 600; Bot-Funktion testen
 
-### Prio 2 · Datenverlust verhindern
-- [ ] **T-062** Vaultwarden-Backup: vorerst manuell auf ein anderes Gerät (PC oder Dell), Restore testen; außer Haus später mit der Hardware
-- [ ] **T-040** HA-Backup: vorerst manuell auf ein anderes Gerät (PC oder Pi), Restore testen; außer Haus später mit der Hardware (vor T-041)
+### Prio 2 · SD-Karte schonen
 - [ ] **T-066** Journal und Docker-Logs begrenzen (SD-Schonung)
 - [ ] **T-067** Umstieg SD → NVMe-SSD (M.2 HAT)
 
@@ -28,7 +26,6 @@
 - [ ] **T-075** Portainer nur aus dem LAN bzw. später durch Monitoring ersetzen
 - [ ] **T-065** unattended-upgrades für Security-Updates
 - [ ] **T-071** Versionen pinnen (Vaultwarden, Portainer statt `latest`)
-- [ ] **T-073** Volume `Bitwarden` (alte Tresor-DB) prüfen, dann löschen · Fr17 (nach T-062)
 
 ### Prio 4 · Grundlagen für den Wächter
 - [ ] **T-024** Netzwerk: feste IPs/Reservierungen in der FritzBox prüfen · K4
@@ -36,8 +33,8 @@
 - [ ] **T-070** `cgroup_enable=memory` setzen (Voraussetzung für Container-Monitoring) (vor dem Wächter, Vision T-120)
 - [ ] **T-069** Zeitzone auf Europe/Berlin
 
-### Prio 5 · HA-Pflege (erst nach Backup, Prio 2)
-- [ ] **T-041** HA Core auf 2026.12.2 aktualisieren (nach T-040 und den Update-Regeln, Vision T-106)
+### Prio 5 · HA-Pflege (Backup von Hand vor jeder Änderung, Vision T-106)
+- [ ] **T-041** HA Core auf 2026.12.2 aktualisieren (nach den Update-Regeln, Vision T-106; vorher Backup über die HA-Option beim Update)
 - [ ] **T-042** Legacy Shell Commands (Telegram-Bot v1/v2, spotify_play) prüfen und entfernen
 - [ ] **T-050** Add-on „Jarvis Web-UI“ (gestoppt): klären, ob noch gebraucht
 - [ ] **T-043** 5 deaktivierte Automationen prüfen und löschen
@@ -50,6 +47,10 @@
 
 ### Prio 6 · Aufräumen
 - [ ] **T-072** Aufräumen: Ollama, DuckDNS-Cron, alte Kernel, ggf. Desktop · Fr15, Fr16
+### Später · Backups (mit der Hardware, Vision T-088 und T-108)
+- [ ] **T-062** Vaultwarden-Backup: vorerst manuell auf ein anderes Gerät (PC oder Dell), Restore testen; außer Haus später mit der Hardware
+- [ ] **T-040** HA-Backup: vorerst manuell auf ein anderes Gerät (PC oder Pi), Restore testen; außer Haus später mit der Hardware
+- [ ] **T-073** Volume `Bitwarden` (alte Tresor-DB) prüfen, dann löschen · Fr17 (nach T-062)
 
 ## Erledigt
 Siehe Archiv: [tasks/erledigt/](tasks/erledigt/) (monatlich).
