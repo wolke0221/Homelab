@@ -8,6 +8,7 @@
 > Reihenfolge = Priorität. Prio 1 ist Teil von Phase 0 der Vision-Roadmap; Backups folgen mit der Hardware.
 
 ### Prio 1 · Angriffsfläche schließen (sofort)
+- [ ] **T-079** [Jarvis v3: Sofortmaßnahmen gegen Prompt-Injection](tasks/T-079-v3-prompt-injection-sofortmassnahmen.md) (braucht Freigabe, ändert v3)
 - [ ] **T-027** FRITZ!Box: Portfreigaben und IPv6-Freigaben für Pi und HA prüfen (zeigt, was von außen erreichbar ist)
 - [ ] **T-026** Cloudflare Zero Trust: prüfen, ob Access-Policies existieren (HA, Vaultwarden) · Fr8
 - [ ] **T-061** HA von außen absichern (Access scheidet wegen Companion App aus): `ip_ban_enabled` + `login_attempts_threshold`, Cloudflare-WAF-Länderregel; langfristig Tailscale prüfen (→ Vision-Konzept, offene Frage 1)
