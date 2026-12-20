@@ -1,0 +1,51 @@
+{
+  "morgenbrief": {
+    "schedule": "0 7 * * *",
+    "skill": "newsletter",
+    "prompt": "Erstelle den Morgenbrief. Fuehre die WebSearches durch und sende den vollstaendigen Newsletter.",
+    "telegram": true,
+    "enabled": true
+  },
+  "abendbrief": {
+    "schedule": "0 21 * * *",
+    "skill": "newsletter",
+    "prompt": "Erstelle den Abendbrief. Fuehre die WebSearches durch und sende den vollstaendigen Newsletter.",
+    "telegram": true,
+    "enabled": true
+  },
+  "memory_librarian": {
+    "schedule": "0 3 * * *",
+    "handler": "memory_librarian",
+    "telegram": false,
+    "enabled": true,
+    "system": true
+  },
+  "db_backup": {
+    "schedule": "0 4 * * *",
+    "handler": "db_backup",
+    "telegram": false,
+    "enabled": true,
+    "system": true
+  },
+  "log_rotation": {
+    "schedule": "0 0 * * *",
+    "handler": "log_rotation",
+    "telegram": false,
+    "enabled": true,
+    "system": true
+  },
+  "health_report": {
+    "schedule": "0 20 * * 0",
+    "handler": "health_report",
+    "telegram": true,
+    "enabled": true,
+    "system": true
+  },
+  "wochenbericht": {
+    "schedule": "0 21 * * 0",
+    "skill": "report-aggregation",
+    "prompt": "Erstelle einen Wochenbericht: Aggregiere die Newsletter der letzten 7 Tage zu einer Zusammenfassung.",
+    "telegram": true,
+    "enabled": true
+  }
+}

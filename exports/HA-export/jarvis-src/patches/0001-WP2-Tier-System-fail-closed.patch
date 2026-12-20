@@ -1,0 +1,267 @@
+From 21c5e708767c949bfe63678cf12e04922b8386bb Mon Sep 17 00:00:00 2001
+From: Claude <claude@session.local>
+Date: Thu, 2 Jul 2026 22:46:14 +0000
+Subject: [PATCH] WP2: Tier-System fail-closed
+
+- Unbekannte Tools defaulten auf T3 (Approval) statt T1 (Auto-Allow)
+- Claude-CLI Built-ins klassifiziert: Bash/Write/Edit/NotebookEdit/Task = T4,
+  Read/Glob/Grep/WebSearch/WebFetch = T0
+- mcp__jarvis-memory__* Namespace-Default von T0 auf T1 angehoben,
+  T0 nur noch fuer explizit gelistete Memory-Tools
+- filterToolsByTier: Wildcards werden gegen TIER_MAP expandiert und jedes
+  Tool einzeln geprueft statt ungeprueft durchgereicht; unbekannte
+  Wildcard-Prefixe werden blockiert (fail-closed)
+- tool-masking: _default-Fallback bei fehlender/kaputter skills-tools.json
+  ist jetzt eine konservative Read-only-Liste statt '*'
+- Tests: unknown->T3, Built-in-Tiers, jarvis-memory-Default, expandWildcard
+---
+ src/core/executor.js        | 27 ++++++++++++----
+ src/core/tier-check.js      | 39 ++++++++++++++++++++---
+ src/core/tier-check.test.js | 63 +++++++++++++++++++++++++++++++++++--
+ src/core/tool-masking.js    | 16 ++++++++--
+ 4 files changed, 129 insertions(+), 16 deletions(-)
+
+diff --git a/src/core/executor.js b/src/core/executor.js
+index 8336c9c..bdcf920 100644
+--- a/src/core/executor.js
++++ b/src/core/executor.js
+@@ -7,7 +7,7 @@ import { buildCoreMemoryPrompt, recallGetRecent } from './memory.js';
+ import { sanitize } from './guardrails.js';
+ import { logUsage } from './token-tracker.js';
+ import { callWithRecovery, isRateLimit, isAuthError, logIncident } from './error-handler.js';
+-import { getTier, canUseTool } from './tier-check.js';
++import { getTier, canUseTool, expandWildcard } from './tier-check.js';
+ 
+ const log = getLogger('executor');
+ 
+@@ -88,22 +88,37 @@ export async function execute(message, options = {}) {
+ 
+ /**
+  * Pre-flight tier filter: removes tools that canUseTool() blocks.
+- * Wildcards are passed through (can't resolve without full tool list).
+- * This is an ADDITIONAL layer on top of tool masking — it never adds tools, only removes.
++ * Wildcards are expanded against the known TIER_MAP and each candidate runs
++ * through the same check — nothing passes unclassified (fail-closed).
++ * This is an ADDITIONAL layer on top of tool masking — it never adds tools
++ * beyond what the pattern already covered, only removes.
+  */
+ function filterToolsByTier(tools, context = {}) {
+   if (!tools || tools.length === 0) return tools;
+ 
+   const allowed = [];
+   const blocked = [];
++  const seen = new Set();
+ 
++  // Expand wildcards to known tools; keep explicit names as-is
++  const candidates = [];
+   for (const tool of tools) {
+-    // Wildcards can't be tier-checked individually — pass through
+     if (tool.includes('*')) {
+-      allowed.push(tool);
+-      continue;
++      const expanded = expandWildcard(tool);
++      if (expanded.length === 0) {
++        blocked.push({ tool, reason: 'Wildcard ohne bekannte Tools (fail-closed)' });
++        continue;
++      }
++      for (const t of expanded) {
++        if (!seen.has(t)) { seen.add(t); candidates.push(t); }
++      }
++    } else if (!seen.has(tool)) {
++      seen.add(tool);
++      candidates.push(tool);
+     }
++  }
+ 
++  for (const tool of candidates) {
+     const result = canUseTool(tool, {
+       skill: context.skill,
+       // For cron mode: skip approval (already authorized by schedule)
+diff --git a/src/core/tier-check.js b/src/core/tier-check.js
+index 09e617c..2cf3250 100644
+--- a/src/core/tier-check.js
++++ b/src/core/tier-check.js
+@@ -73,22 +73,53 @@ const TIER_MAP = {
+   // T4 — Critical: always blocked
+   'mcp__homeassistant__ha_backup_create': 4,
+   'mcp__homeassistant__ha_backup_restore': 4,
++
++  // ── Claude-CLI Built-in Tools ──
++  // Read-only built-ins: safe
++  'Read': 0,
++  'Glob': 0,
++  'Grep': 0,
++  'WebSearch': 0,
++  'WebFetch': 0,
++  // Shell/file-write built-ins: full system access — never via skills
++  'Bash': 4,
++  'Write': 4,
++  'Edit': 4,
++  'NotebookEdit': 4,
++  'Task': 4,
+ };
+ 
+ /**
+- * Get tier for a tool. Unknown tools default to T1.
++ * Get tier for a tool.
++ * FAIL-CLOSED: unknown tools default to T3 (needs approval) — a security
++ * system must not auto-allow what it cannot classify.
+  */
+ export function getTier(toolName) {
+   if (TIER_MAP[toolName] !== undefined) return TIER_MAP[toolName];
+ 
+-  // Pattern matching for unknown tools
++  // Pattern matching for unknown tools within known namespaces
+   if (toolName.startsWith('mcp__homeassistant__ha_config_remove')) return 3;
+   if (toolName.startsWith('mcp__homeassistant__ha_backup')) return 4;
+   if (toolName.startsWith('mcp__homeassistant__')) return 1;
+   if (toolName.startsWith('mcp__spotify__')) return 1;
+-  if (toolName.startsWith('mcp__jarvis-memory__')) return 0; // memory tools default T0
++  // Memory namespace: default T1 (not T0) — T0 only for explicitly listed tools.
++  // A future write/delete tool must not be silently auto-allowed.
++  if (toolName.startsWith('mcp__jarvis-memory__')) return 1;
++
++  return 3; // Unknown tool → approval required (fail-closed)
++}
+ 
+-  return 1; // Default: low risk with logging
++/**
++ * Expand a wildcard pattern ('prefix*' or '*') against the known TIER_MAP.
++ * Returns the list of matching known tools. Unknown tools are intentionally
++ * NOT included — fail-closed: what we can't classify, we don't hand out.
++ */
++export function expandWildcard(pattern) {
++  const tools = Object.keys(TIER_MAP);
++  if (pattern === '*') return tools;
++  if (!pattern.endsWith('*')) return TIER_MAP[pattern] !== undefined ? [pattern] : [];
++  const prefix = pattern.slice(0, -1);
++  return tools.filter(t => t.startsWith(prefix));
+ }
+ 
+ /**
+diff --git a/src/core/tier-check.test.js b/src/core/tier-check.test.js
+index 908afca..f8cad80 100644
+--- a/src/core/tier-check.test.js
++++ b/src/core/tier-check.test.js
+@@ -2,7 +2,7 @@ import { describe, it, before, after } from 'node:test';
+ import assert from 'node:assert/strict';
+ import { initLogger } from './logger.js';
+ import { initDB, getDB, closeDB } from './db.js';
+-import { getTier, canUseTool, approveAction, denyAction } from './tier-check.js';
++import { getTier, canUseTool, expandWildcard, approveAction, denyAction } from './tier-check.js';
+ 
+ process.chdir(new URL('../../', import.meta.url).pathname);
+ 
+@@ -50,8 +50,65 @@ describe('Tier-Check', () => {
+       assert.equal(getTier('mcp__homeassistant__ha_backup_restore'), 4);
+     });
+ 
+-    it('should default unknown tools to T1', () => {
+-      assert.equal(getTier('some_unknown_tool'), 1);
++    it('should default unknown tools to T3 (fail-closed)', () => {
++      assert.equal(getTier('some_unknown_tool'), 3);
++      assert.equal(getTier('voellig_unbekanntes_tool'), 3);
++    });
++
++    it('should require approval for unknown tools via canUseTool', () => {
++      const result = canUseTool('some_unknown_tool');
++      assert.equal(result.allowed, false);
++      assert.equal(result.needsApproval, true);
++    });
++
++    it('should block shell/write built-ins as T4', () => {
++      assert.equal(getTier('Bash'), 4);
++      assert.equal(getTier('Write'), 4);
++      assert.equal(getTier('Edit'), 4);
++      assert.equal(getTier('NotebookEdit'), 4);
++      assert.equal(getTier('Task'), 4);
++    });
++
++    it('should allow read-only built-ins as T0', () => {
++      assert.equal(getTier('Read'), 0);
++      assert.equal(getTier('Glob'), 0);
++      assert.equal(getTier('Grep'), 0);
++      assert.equal(getTier('WebSearch'), 0);
++      assert.equal(getTier('WebFetch'), 0);
++    });
++
++    it('should default unknown jarvis-memory tools to T1, not T0', () => {
++      assert.equal(getTier('mcp__jarvis-memory__future_delete_everything'), 1);
++      // explicit entries keep their tier
++      assert.equal(getTier('mcp__jarvis-memory__core_memory_read'), 0);
++      assert.equal(getTier('mcp__jarvis-memory__media_delete'), 3);
++    });
++  });
++
++  describe('expandWildcard', () => {
++    it('should expand prefix wildcards to known tools only', () => {
++      const spotify = expandWildcard('mcp__spotify__*');
++      assert.ok(spotify.length > 0);
++      assert.ok(spotify.every(t => t.startsWith('mcp__spotify__')));
++      assert.ok(spotify.includes('mcp__spotify__playMusic'));
++    });
++
++    it('should include T4 tools in expansion (blocked later by canUseTool)', () => {
++      const ha = expandWildcard('mcp__homeassistant__*');
++      assert.ok(ha.includes('mcp__homeassistant__ha_backup_restore'));
++      const decision = canUseTool('mcp__homeassistant__ha_backup_restore');
++      assert.equal(decision.allowed, false);
++      assert.equal(decision.needsApproval, false);
++    });
++
++    it('should return empty list for unknown prefixes (fail-closed)', () => {
++      assert.deepEqual(expandWildcard('mcp__evil_server__*'), []);
++    });
++
++    it('should expand * to the full known tool map', () => {
++      const all = expandWildcard('*');
++      assert.ok(all.includes('Bash'));
++      assert.ok(all.includes('mcp__homeassistant__ha_get_state'));
+     });
+   });
+ 
+diff --git a/src/core/tool-masking.js b/src/core/tool-masking.js
+index 68760ff..f97331b 100644
+--- a/src/core/tool-masking.js
++++ b/src/core/tool-masking.js
+@@ -16,14 +16,23 @@ const KNOWN_TOOL_PATTERNS = [
+ 
+ let toolMap = {};
+ 
++// Fail-closed fallback: read-only memory + web search — NOT '*'.
++// A missing/broken skills-tools.json must never grant full tool access.
++const SAFE_DEFAULT_TOOLS = [
++  'mcp__jarvis-memory__core_memory_read',
++  'mcp__jarvis-memory__recall_search',
++  'mcp__jarvis-memory__db_query',
++  'WebSearch',
++];
++
+ export function loadToolMap() {
+   try {
+     const raw = readFileSync(TOOLS_FILE, 'utf-8');
+     toolMap = JSON.parse(raw);
+     log.info('Tool-Masking geladen', { skills: Object.keys(toolMap) });
+   } catch (err) {
+-    log.warn('skills-tools.json nicht gefunden, verwende Default (alle Tools)', { error: err.message });
+-    toolMap = { _default: ['*'] };
++    log.warn('skills-tools.json nicht lesbar — FAIL-CLOSED: nur Read-only-Defaults aktiv', { error: err.message });
++    toolMap = { _default: [...SAFE_DEFAULT_TOOLS] };
+   }
+   return toolMap;
+ }
+@@ -92,9 +101,10 @@ export function removeFromToolMap(skillName) {
+ /**
+  * Get allowed tools for a skill.
+  * Returns array of tool patterns (may include wildcards like "mcp__homeassistant__*").
++ * Fail-closed: no entry and no _default → conservative read-only set, never '*'.
+  */
+ export function getTools(skillName) {
+-  return toolMap[skillName] || toolMap._default || ['*'];
++  return toolMap[skillName] || toolMap._default || [...SAFE_DEFAULT_TOOLS];
+ }
+ 
+ /**
+-- 
+2.43.0
+

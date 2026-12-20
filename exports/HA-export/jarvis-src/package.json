@@ -1,0 +1,25 @@
+{
+  "name": "jarvis",
+  "version": "3.0.0",
+  "description": "Personal AI Assistant — Claude Pro, Node.js, SQLite",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test src/**/*.test.js",
+    "test:watch": "node --test --watch src/**/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "better-sqlite3": "^11.8.0",
+    "express": "^4.22.1",
+    "node-cron": "^3.0.3",
+    "node-telegram-bot-api": "^0.66.0",
+    "pdfkit": "^0.18.0",
+    "yaml": "^2.7.0"
+  },
+  "private": true
+}

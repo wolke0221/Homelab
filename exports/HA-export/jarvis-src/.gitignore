@@ -1,0 +1,19 @@
+# Database
+jarvis.db
+jarvis.db-wal
+jarvis.db-shm
+db/backup-*.sql
+
+# Runtime
+node_modules/
+logs/
+media/
+
+# Secrets
+.env
+jarvis.config.yaml
+.claude/
+.mcp.json
+
+# OS
+.DS_Store

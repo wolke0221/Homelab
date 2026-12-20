@@ -1,0 +1,158 @@
+From 59c4d172249fc474aa3fdb3b29d9ae5c31d5445c Mon Sep 17 00:00:00 2001
+From: Claude <claude@session.local>
+Date: Thu, 2 Jul 2026 22:19:34 +0000
+Subject: [PATCH] WP1: Web-Auth fail-closed
+
+- Server startet nicht mehr ohne sicheres Token (leer/'changeme'/<12 Zeichen)
+  -> log.error mit Anleitung + Telegram-Hinweis an Owner, Rest laeuft weiter
+- Auth nur noch per Bearer-Header, Query-Token entfernt (Leak in Logs/History)
+- Token-Vergleich mit crypto.timingSafeEqual
+- /api/health liefert nur noch {status}, keine Uptime-Details ohne Auth
+- SSE-Stub /logs/stream entfernt (nutzte Query-Token, streamte nie) ->
+  Frontend-Live-Logs jetzt via 3s-Polling mit Header-Auth (echte SSE: WP6)
+- Frontend: URL-Token-Bootstrap (?token=) entfernt
+---
+ src/interfaces/public/app.js | 16 +++------
+ src/interfaces/web.js        | 63 ++++++++++++++++++++++++------------
+ 2 files changed, 47 insertions(+), 32 deletions(-)
+
+diff --git a/src/interfaces/public/app.js b/src/interfaces/public/app.js
+index 632543d..d21112d 100644
+--- a/src/interfaces/public/app.js
++++ b/src/interfaces/public/app.js
+@@ -9,8 +9,6 @@ let currentTheme = localStorage.getItem('jarvis_theme') || 'dark';
+ 
+ // ── Init ──
+ window.addEventListener('DOMContentLoaded', () => {
+-  const p = new URLSearchParams(location.search);
+-  if (p.get('token')) { TOKEN = p.get('token'); localStorage.setItem('jarvis_token', TOKEN); history.replaceState({}, '', location.pathname); }
+   applyTheme(currentTheme);
+   if (TOKEN) showApp();
+   else { document.getElementById('login-page').style.display = 'flex'; document.getElementById('token-input').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); }); }
+@@ -517,19 +515,13 @@ function startLive() {
+   liveActive = true;
+   document.getElementById('live-badge').style.display = 'inline-flex';
+   document.getElementById('live-btn').textContent = 'Stop';
+-  liveSource = new EventSource(`${BASE}/api/logs/stream?token=${encodeURIComponent(TOKEN)}`);
+-  liveSource.onmessage = e => {
+-    try {
+-      const line = JSON.parse(e.data);
+-      allLogLines.push(line);
+-      if (allLogLines.length > 500) allLogLines.shift();
+-      filterLogs();
+-    } catch {}
+-  };
++  // Polling statt SSE: nutzt Bearer-Header-Auth, kein Token in der URL.
++  loadLogs().catch(() => {});
++  liveSource = setInterval(() => loadLogs().catch(() => {}), 3000);
+ }
+ function stopLive() {
+   liveActive = false;
+-  if (liveSource) { liveSource.close(); liveSource = null; }
++  if (liveSource) { clearInterval(liveSource); liveSource = null; }
+   document.getElementById('live-badge').style.display = 'none';
+   document.getElementById('live-btn').textContent = 'Live';
+ }
+diff --git a/src/interfaces/web.js b/src/interfaces/web.js
+index 9c406ae..3afc554 100644
+--- a/src/interfaces/web.js
++++ b/src/interfaces/web.js
+@@ -1,4 +1,5 @@
+ import express from 'express';
++import { timingSafeEqual } from 'node:crypto';
+ import { resolve } from 'node:path';
+ import { readFileSync, writeFileSync, readdirSync, unlinkSync, existsSync } from 'node:fs';
+ import { getLogger, getRecentLogs } from '../core/logger.js';
+@@ -55,29 +56,60 @@ function resolveToolsForSkill(explicitTools, content) {
+   return [];
+ }
+ 
++/**
++ * Timing-safe token comparison. Returns false for missing/short input
++ * without leaking length information via early returns on the secret.
++ */
++function tokenMatches(provided, expected) {
++  if (typeof provided !== 'string' || provided.length === 0) return false;
++  const a = Buffer.from(provided, 'utf-8');
++  const b = Buffer.from(expected, 'utf-8');
++  if (a.length !== b.length) return false;
++  return timingSafeEqual(a, b);
++}
++
++// Tokens that count as "not configured" — server must not start with these.
++const INSECURE_TOKENS = ['', 'changeme'];
++const MIN_TOKEN_LENGTH = 12;
++
+ export function initWeb(cfg) {
+   config = cfg;
+-  const app = express();
+   const port = cfg.web?.port || 8099;
+-  const token = process.env.JARVIS_WEB_TOKEN || cfg.web?.auth_token;
++  const token = process.env.JARVIS_WEB_TOKEN || cfg.web?.auth_token || '';
++
++  // ── Fail-closed: refuse to start without a real token ──
++  if (INSECURE_TOKENS.includes(token) || token.length < MIN_TOKEN_LENGTH) {
++    log.error(
++      `Web-Dashboard NICHT gestartet: web_auth_token fehlt, ist 'changeme' oder kuerzer als ${MIN_TOKEN_LENGTH} Zeichen. ` +
++      `Bitte in der Addon-Konfiguration ein starkes Token setzen (z.B. 'openssl rand -hex 24') und neu starten. ` +
++      `Telegram laeuft normal weiter.`
++    );
++    // Best-effort owner notification — must not break startup if Telegram is down
++    import('./telegram.js')
++      .then(({ sendToOwner }) => sendToOwner(
++        'Web-Dashboard deaktiviert: Kein sicheres web_auth_token konfiguriert. Bitte in der Addon-Konfiguration setzen.'
++      ))
++      .catch(() => {});
++    return null;
++  }
+ 
++  const app = express();
+   app.use(express.json());
+ 
+   const api = express.Router();
+ 
+-  // Auth middleware
++  // Auth middleware — Bearer header only (query tokens leak into logs/history)
+   api.use((req, res, next) => {
+     if (req.path === '/health') return next();
+-    if (!token || token === 'changeme') return next();
+-    const h = req.headers.authorization;
+-    const q = req.query.token;
+-    if (h === `Bearer ${token}` || q === token) return next();
++    const h = req.headers.authorization || '';
++    const provided = h.startsWith('Bearer ') ? h.slice(7) : '';
++    if (tokenMatches(provided, token)) return next();
+     res.status(401).json({ error: 'Unauthorized' });
+   });
+ 
+-  // ── Health ──
++  // ── Health (unauthenticated, minimal — no details) ──
+   api.get('/health', (req, res) => {
+-    try { getDB().prepare('SELECT 1').get(); res.json({ status: 'ok', uptime: Math.floor(process.uptime()) }); }
++    try { getDB().prepare('SELECT 1').get(); res.json({ status: 'ok' }); }
+     catch { res.status(500).json({ status: 'error' }); }
+   });
+ 
+@@ -344,17 +376,8 @@ export function initWeb(cfg) {
+     }
+   });
+ 
+-  api.get('/logs/stream', (req, res) => {
+-    // Auth check for SSE (token in query)
+-    if (token && token !== 'changeme' && req.query.token !== token) {
+-      return res.status(401).end();
+-    }
+-    res.setHeader('Content-Type', 'text/event-stream');
+-    res.setHeader('Cache-Control', 'no-cache');
+-    res.setHeader('Connection', 'keep-alive');
+-    res.write('data: {"msg":"Log-Stream verbunden","level":"info","component":"web"}\n\n');
+-    req.on('close', () => {});
+-  });
++  // NOTE: /logs/stream (SSE) entfernt — war ein Stub und nutzte Query-Token-Auth.
++  // Live-Logs laufen jetzt ueber Polling von /logs im Frontend. Echte SSE: siehe ROADMAP WP6.
+ 
+   // ── System ──
+   api.post('/restart', (req, res) => {
+-- 
+2.43.0
+

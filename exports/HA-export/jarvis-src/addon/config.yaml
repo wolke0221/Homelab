@@ -1,0 +1,24 @@
+name: "Jarvis v3"
+description: "Persoenlicher KI-Assistent mit Claude, Telegram und Web-Dashboard"
+version: "3.0.0"
+init: false
+slug: "jarvis-v3"
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+ports:
+  8099/tcp: 8099
+ports_description:
+  8099/tcp: "Jarvis Web-Dashboard"
+map:
+  - config:rw
+options:
+  telegram_token: ""
+  web_auth_token: "changeme"
+schema:
+  telegram_token: str?
+  web_auth_token: str
+panel_icon: "mdi:robot-happy"
+panel_title: "Jarvis"

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jarvis v3</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Login -->
+<div id="login-page">
+  <div class="login-card">
+    <h1>Jarvis v3</h1>
+    <p>Admin Interface</p>
+    <input type="password" id="token-input" placeholder="Token eingeben..." autocomplete="off">
+    <button class="btn btn-primary" style="width:100%;margin-top:.5rem" onclick="doLogin()">Anmelden</button>
+    <p id="login-error" style="color:var(--error);margin-top:.7rem;font-size:.85rem;display:none"></p>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modal-overlay">
+  <div class="modal">
+    <p id="modal-msg"></p>
+    <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1.2rem">
+      <button class="btn btn-ghost" id="modal-cancel">Abbrechen</button>
+      <button class="btn btn-danger" id="modal-confirm">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app">
+  <header>
+    <h1>Jarvis v3</h1>
+    <span class="subtitle" id="header-subtitle">Admin Interface</span>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:.75rem">
+      <button class="btn btn-ghost btn-sm" onclick="toggleTheme()" title="Theme">🌙</button>
+      <div class="status-dot" id="status-dot"></div>
+    </div>
+  </header>
+
+  <nav>
+    <button class="active" onclick="showTab('status',this)">Status</button>
+    <button onclick="showTab('chat',this)">Chat</button>
+    <button onclick="showTab('skills',this)">Skills</button>
+    <button onclick="showTab('crons',this)">Crons</button>
+    <button onclick="showTab('memory',this)">Memory</button>
+    <button onclick="showTab('tokens',this)">Tokens</button>
+    <button onclick="showTab('security',this)">Security</button>
+    <button onclick="showTab('logs',this)">Logs</button>
+  </nav>
+
+  <main>
+    <!-- STATUS -->
+    <div id="tab-status" class="section active">
+      <div style="display:flex;gap:1rem;align-items:flex-start;margin-bottom:1rem">
+        <div class="status-grid" id="status-cards" style="flex:1;margin-bottom:0"></div>
+        <button class="btn btn-primary" onclick="restartBot()" style="white-space:nowrap;padding:.75rem 1.5rem;margin-top:.25rem">Neustart</button>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Zuletzt verwendete Skills</div>
+          <table>
+            <thead><tr><th>Zeitpunkt</th><th>Skill</th><th>Tier</th><th>Entscheidung</th></tr></thead>
+            <tbody id="status-recent-skills"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Letzte Cron-Laeufe</div>
+          <div id="status-crons"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAT -->
+    <div id="tab-chat" class="section">
+      <div class="card">
+        <div class="chat-container">
+          <div class="chat-messages" id="chat-messages">
+            <p class="muted" style="text-align:center;margin-top:2rem">Schreib eine Nachricht an Jarvis...</p>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" id="chat-input" placeholder="Nachricht eingeben..." autocomplete="off">
+            <button class="btn btn-primary" id="chat-send-btn" onclick="sendChat()">Senden</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SKILLS -->
+    <div id="tab-skills" class="section">
+      <div class="skills-layout">
+        <div class="card" style="padding:.5rem">
+          <div style="padding:.5rem .3rem;display:flex;justify-content:flex-end">
+            <button class="btn btn-primary btn-sm" onclick="openNewSkill()">+ Neu</button>
+          </div>
+          <ul class="skill-list" id="skill-list"></ul>
+        </div>
+        <div class="card">
+          <div class="flex-between mb2">
+            <div class="card-title" id="skill-title" style="margin:0">Skill waehlen</div>
+            <div style="display:flex;gap:.4rem">
+              <button class="btn btn-danger btn-sm" onclick="deleteSkill()" id="delete-skill-btn" disabled>Loeschen</button>
+              <button class="btn btn-primary btn-sm" onclick="saveSkill()" id="save-skill-btn" disabled>Speichern</button>
+            </div>
+          </div>
+          <div id="skill-model-row" style="display:none;margin-bottom:.75rem;display:none;align-items:center;gap:.75rem">
+            <label style="margin:0;font-size:.85rem;white-space:nowrap">Modell:</label>
+            <select id="skill-model-select" style="flex:1;max-width:320px">
+              <option value="sonnet">Sonnet (Standard)</option>
+              <option value="opus">Opus (Leistungsstark)</option>
+              <option value="haiku">Haiku (Schnell)</option>
+            </select>
+          </div>
+          <div id="skill-tier-info" style="display:none"></div>
+          <div id="skill-tools-info" style="display:none"></div>
+          <textarea id="skill-content" rows="24" placeholder="Skill aus der Liste waehlen..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- CRONS -->
+    <div id="tab-crons" class="section">
+      <div class="card">
+        <div class="flex-between mb2">
+          <div class="card-title" style="margin:0">Cron-Jobs</div>
+          <button class="btn btn-primary btn-sm" onclick="openNewCron()">+ Neu</button>
+        </div>
+        <table>
+          <thead><tr><th>Name</th><th>Schedule</th><th>Skill / Handler</th><th>Telegram</th><th>Status</th><th>Letzter Lauf</th><th>Aktionen</th></tr></thead>
+          <tbody id="cron-tbody"></tbody>
+        </table>
+      </div>
+      <div class="card" id="cron-edit-card" style="display:none">
+        <div class="flex-between mb2">
+          <div class="card-title" style="margin:0" id="cron-edit-title">Job bearbeiten</div>
+          <div style="display:flex;gap:.4rem">
+            <button class="btn btn-ghost btn-sm" onclick="closeCronEdit()">Abbrechen</button>
+            <button class="btn btn-danger btn-sm" id="cron-delete-btn" onclick="deleteCron()">Loeschen</button>
+            <button class="btn btn-primary btn-sm" onclick="saveCron()">Speichern</button>
+          </div>
+        </div>
+        <div class="grid-2" style="gap:1rem">
+          <div>
+            <label style="font-size:.8rem">Name</label>
+            <input type="text" id="cron-name" placeholder="z.B. mein_job">
+          </div>
+          <div>
+            <label style="font-size:.8rem">Schedule (Cron-Syntax)</label>
+            <input type="text" id="cron-schedule" placeholder="0 7 * * 1-5">
+          </div>
+          <div>
+            <label style="font-size:.8rem">Skill</label>
+            <select id="cron-skill"><option value="">— Kein Skill —</option></select>
+          </div>
+          <div style="display:flex;align-items:center;gap:1rem;padding-top:1.2rem">
+            <label style="font-size:.8rem;display:flex;align-items:center;gap:.4rem">
+              <input type="checkbox" id="cron-telegram"> Telegram Push
+            </label>
+            <label style="font-size:.8rem;display:flex;align-items:center;gap:.4rem">
+              <input type="checkbox" id="cron-enabled" checked> Aktiv
+            </label>
+          </div>
+        </div>
+        <div style="margin-top:.75rem">
+          <label style="font-size:.8rem">Prompt</label>
+          <textarea id="cron-prompt" rows="3" placeholder="Prompt fuer den Claude-Call..."></textarea>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Cron-Verlauf</div>
+        <div style="max-height:400px;overflow-y:auto">
+          <table>
+            <thead><tr><th>Job</th><th>Status</th><th>Dauer</th><th>Zeitpunkt</th><th>Output</th></tr></thead>
+            <tbody id="cron-log-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- MEMORY -->
+    <div id="tab-memory" class="section">
+      <div class="sub-tabs">
+        <button class="sub-tab active" onclick="showMemSub('core',this)">Core Memory</button>
+        <button class="sub-tab" onclick="showMemSub('recall',this)">Recall</button>
+        <button class="sub-tab" onclick="showMemSub('facts',this)">Facts</button>
+        <button class="sub-tab" onclick="showMemSub('media',this)">Media</button>
+      </div>
+      <div id="mem-core" class="sub-content active">
+        <div id="core-blocks"></div>
+      </div>
+      <div id="mem-recall" class="sub-content">
+        <div class="flex mb2">
+          <input type="text" id="recall-query" placeholder="FTS-Suche..." style="flex:1">
+          <button class="btn btn-primary btn-sm" onclick="searchRecall()">Suchen</button>
+        </div>
+        <div id="recall-results"></div>
+      </div>
+      <div id="mem-facts" class="sub-content">
+        <div id="facts-list"></div>
+      </div>
+      <div id="mem-media" class="sub-content">
+        <div id="media-list"></div>
+      </div>
+    </div>
+
+    <!-- TOKENS -->
+    <div id="tab-tokens" class="section">
+      <div class="status-grid" id="token-today"></div>
+      <div class="card">
+        <div class="card-title">7-Tage-Verlauf</div>
+        <div class="bar-chart" id="token-chart"></div>
+      </div>
+    </div>
+
+    <!-- SECURITY -->
+    <div id="tab-security" class="section">
+      <div class="card">
+        <div class="card-title">Tier-Uebersicht</div>
+        <div id="sec-tier-overview"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tool-Masking pro Skill</div>
+        <div id="sec-tool-masking" style="max-height:400px;overflow-y:auto"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Action-Log</div>
+        <div style="display:flex;gap:.4rem;margin-bottom:.75rem">
+          <button class="btn btn-ghost btn-sm active" onclick="filterActions('all',this)">Alle</button>
+          <button class="btn btn-ghost btn-sm" onclick="filterActions('denied',this)">Denied</button>
+          <button class="btn btn-ghost btn-sm" onclick="filterActions('approved',this)">Approved</button>
+          <button class="btn btn-ghost btn-sm" onclick="filterActions('pending',this)">Pending</button>
+        </div>
+        <div style="max-height:400px;overflow-y:auto">
+          <table>
+            <thead><tr><th>Zeitpunkt</th><th>Tool</th><th>Tier</th><th>Entscheidung</th><th>Skill</th></tr></thead>
+            <tbody id="sec-actions-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Incidents</div>
+        <table>
+          <thead><tr><th>Zeitpunkt</th><th>Typ</th><th>Detail</th></tr></thead>
+          <tbody id="sec-incidents-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LOGS -->
+    <div id="tab-logs" class="section">
+      <div class="log-controls">
+        <button class="btn btn-ghost btn-sm" onclick="loadLogs()">Aktualisieren</button>
+        <button class="btn btn-ghost btn-sm" id="live-btn" onclick="toggleLive()">Live</button>
+        <span id="live-badge" class="live-badge" style="display:none"><span class="live-dot"></span> LIVE</span>
+        <div style="display:flex;gap:.4rem;margin-left:.5rem">
+          <button class="btn btn-ghost btn-sm log-filter-btn active" onclick="setLogFilter('all',this)">Alle</button>
+          <button class="btn btn-ghost btn-sm log-filter-btn" onclick="setLogFilter('warn',this)">WARN</button>
+          <button class="btn btn-ghost btn-sm log-filter-btn" onclick="setLogFilter('error',this)">ERROR</button>
+        </div>
+        <input type="text" id="log-search" placeholder="Suchen..." style="margin-left:.5rem;width:180px" oninput="filterLogs()">
+        <span class="muted" style="margin-left:auto;font-size:.8rem" id="log-count"></span>
+      </div>
+      <div id="log-container"></div>
+    </div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

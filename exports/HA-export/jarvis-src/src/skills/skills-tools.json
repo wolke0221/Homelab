@@ -1,0 +1,105 @@
+{
+  "home-control": [
+    "mcp__homeassistant__ha_get_state",
+    "mcp__homeassistant__ha_get_bulk_status",
+    "mcp__homeassistant__ha_search_entities",
+    "mcp__homeassistant__ha_get_overview",
+    "mcp__homeassistant__ha_call_service",
+    "mcp__homeassistant__ha_bulk_control",
+    "mcp__homeassistant__ha_get_logbook"
+  ],
+  "spotify": [
+    "mcp__spotify__*",
+    "mcp__jarvis-memory__db_query",
+    "mcp__jarvis-memory__db_write"
+  ],
+  "newsletter": [
+    "WebSearch",
+    "WebFetch",
+    "mcp__jarvis-memory__media_search",
+    "mcp__jarvis-memory__media_list"
+  ],
+  "research": [
+    "WebSearch",
+    "WebFetch",
+    "mcp__jarvis-memory__db_query"
+  ],
+  "deep-research": [
+    "WebSearch",
+    "WebFetch",
+    "mcp__jarvis-memory__db_query"
+  ],
+  "notes": [
+    "mcp__jarvis-memory__db_query",
+    "mcp__jarvis-memory__db_write",
+    "mcp__jarvis-memory__recall_search"
+  ],
+  "calendar": [
+    "mcp__homeassistant__ha_get_state",
+    "mcp__homeassistant__ha_search_entities",
+    "mcp__homeassistant__ha_call_service"
+  ],
+  "health-check": [
+    "mcp__homeassistant__ha_get_state",
+    "mcp__homeassistant__ha_get_bulk_status",
+    "mcp__homeassistant__ha_search_entities",
+    "mcp__homeassistant__ha_get_overview",
+    "mcp__homeassistant__ha_get_logbook",
+    "mcp__jarvis-memory__db_query"
+  ],
+  "fpv": [
+    "WebSearch",
+    "WebFetch",
+    "mcp__jarvis-memory__db_query"
+  ],
+  "report-aggregation": [
+    "mcp__jarvis-memory__recall_search",
+    "mcp__jarvis-memory__db_query",
+    "mcp__jarvis-memory__db_write"
+  ],
+  "general": [
+    "WebSearch",
+    "WebFetch",
+    "mcp__jarvis-memory__core_memory_read",
+    "mcp__jarvis-memory__recall_search",
+    "mcp__jarvis-memory__db_query",
+    "mcp__jarvis-memory__media_search",
+    "mcp__jarvis-memory__media_list"
+  ],
+  "media": [
+    "mcp__jarvis-memory__media_search",
+    "mcp__jarvis-memory__media_list",
+    "mcp__jarvis-memory__media_send",
+    "mcp__jarvis-memory__media_delete",
+    "mcp__jarvis-memory__media_update_description"
+  ],
+  "admin": [
+    "mcp__homeassistant__ha_get_state",
+    "mcp__homeassistant__ha_search_entities",
+    "mcp__homeassistant__ha_get_overview",
+    "mcp__homeassistant__ha_config_get_automation",
+    "mcp__homeassistant__ha_config_get_script",
+    "mcp__homeassistant__ha_config_list_helpers",
+    "mcp__homeassistant__ha_config_set_automation",
+    "mcp__homeassistant__ha_config_set_script",
+    "mcp__homeassistant__ha_config_set_helper",
+    "mcp__homeassistant__ha_config_remove_automation",
+    "mcp__homeassistant__ha_config_remove_script",
+    "mcp__homeassistant__ha_config_remove_helper"
+  ],
+  "skill-builder": [
+    "mcp__jarvis-memory__core_memory_read",
+    "mcp__jarvis-memory__recall_search",
+    "mcp__jarvis-memory__db_query"
+  ],
+  "_default": [
+    "mcp__jarvis-memory__core_memory_read",
+    "mcp__jarvis-memory__recall_search",
+    "mcp__jarvis-memory__db_query"
+  ],
+  "witze": [
+    "mcp__jarvis-memory__core_memory_read",
+    "mcp__jarvis-memory__recall_search",
+    "mcp__jarvis-memory__db_query"
+  ]
+}
